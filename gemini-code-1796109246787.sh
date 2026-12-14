@@ -1,0 +1,1 @@
+streamlit run weekly_report_app.py
