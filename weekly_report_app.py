@@ -490,6 +490,20 @@ def parse_excel_workbook(uploaded_file) -> Dict[str, Any]:
     return parsed
 
 
+BIZ_FISCAL_START_MONTH = 10  # 業務状況テーブルは10月始まり（10月〜9月）
+
+
+def mark_biz_months(biz_rows: List[List[Any]], report_month: int) -> List[List[Any]]:
+    """全案件の月列に●を付ける（期首の10月から報告日の月まで）。業務名・担当列(先頭2列)は変更しない"""
+    last_idx = (report_month - BIZ_FISCAL_START_MONTH) % 12  # 0=10月, 1=11月, ... 11=9月
+    marked: List[List[Any]] = []
+    for row in biz_rows:
+        head, months = list(row[:2]), list(row[2:])
+        months = ["●" if i <= last_idx else "" for i in range(len(months))]
+        marked.append(head + months)
+    return marked
+
+
 def build_test_team_markdown(cfg: Dict[str, Any], excel_data: Dict[str, Any]) -> str:
     """test team 形式のMarkdownを生成する"""
     team_name = cfg["team_name"]
@@ -1141,6 +1155,7 @@ def main() -> None:
         cfg["team_name"] = st.text_input("チーム・部署名", value=cfg["team_name"])
         report_date = st.date_input("報告日", value=datetime.date(2026, 11, 30))
         cfg["report_date_str"] = f"{report_date.year}年{report_date.month}月{report_date.day}日"
+        cfg["biz_rows"] = mark_biz_months(cfg["biz_rows"], report_date.month)
 
         st.divider()
         st.subheader("各セクションのテキスト調整")
